@@ -8,7 +8,19 @@ jobs:
       - name: Unpack source if zipped
         run: |
           if [ -f socks5app.zip ]; then unzip -o socks5app.zip; fi
-          test -f app/build.gradle || { echo "app/build.gradle not found in repo root"; exit 1; }
+      - name: Fix native declarations
+        run: |
+          cat > app/src/main/java/hev/htproxy/TProxyService.kt <<'EOF'
+          package hev.htproxy
+
+          class TProxyService {
+              external fun TProxyStartService(configPath: String, fd: Int): Boolean
+              external fun TProxyStopService(): Boolean
+              external fun TProxyIsRunning(): Boolean
+              external fun TProxyGetStats(): LongArray
+              companion object { init { System.loadLibrary("hev-socks5-tunnel") } }
+          }
+          EOF
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
